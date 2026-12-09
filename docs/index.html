@@ -1,0 +1,68 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>NetLab Explained: MKU Network Programming, Group 08</title>
+<style>
+:root{--bg:#f2f0e6;--ink:#000;--hit:#ffe500;--red:#ff3b1f;--card:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#1b1b1b;--ink:#fff;--card:#000}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Courier New",monospace}
+header{border-bottom:8px solid var(--ink);padding:24px 16px}
+h1{font:900 clamp(44px,11vw,120px)/.85 Impact,"Arial Black",sans-serif;margin:0;text-transform:uppercase;letter-spacing:-2px}
+header p{max-width:70ch;font-weight:bold}
+main{max-width:1000px;margin:0 auto;padding:16px}
+section{border:4px solid var(--ink);background:var(--card);padding:16px;margin:0 0 16px}
+h2{margin:0 0 8px;font:900 28px Impact,"Arial Black",sans-serif;background:var(--ink);color:var(--bg);padding:2px 8px;display:inline-block}
+p{max-width:75ch}
+pre{background:#000;color:#39ff14;border:3px solid var(--ink);padding:8px;overflow:auto;margin:8px 0}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:560px}td,th{border:3px solid var(--ink);padding:6px;text-align:left;vertical-align:top}
+th{background:var(--hit);color:#000}
+.flow{display:grid;grid-template-columns:1fr 1fr;gap:0;border:3px solid var(--ink)}
+.flow div{padding:8px;border:2px solid var(--ink)}.flow .h{background:var(--hit);color:#000;font-weight:900}
+button{font:inherit;font-weight:900;border:3px solid var(--ink);background:var(--hit);color:#000;padding:8px 12px;box-shadow:4px 4px 0 var(--ink);cursor:pointer;border-radius:0}
+button:active{transform:translate(4px,4px);box-shadow:none}
+:focus-visible{outline:4px solid var(--red);outline-offset:2px}
+footer{border-top:8px solid var(--ink);padding:16px;font-weight:bold}
+</style></head><body>
+<header><h1>NetLab Explained</h1>
+<p>Group 08, MKU Network Programming. What the client-server model is, how sockets work, and what each network command does. The working tool is in the repo: run it on your own computer.</p></header>
+<main>
+<section><h2>Client-server model</h2>
+<p>A server waits for requests on a known address and port. A client starts the conversation, sends a request and reads the reply. Web browsers and web servers, or FTP clients and FTP servers, work this way.</p>
+<div class="flow"><div class="h">Server</div><div class="h">Client</div>
+<div>socket(): create endpoint</div><div>socket(): create endpoint</div>
+<div>bind(): attach IP and port</div><div></div>
+<div>listen(): wait for callers</div><div></div>
+<div>accept(): blocks until a client arrives</div><div>connect(): TCP 3-way handshake</div>
+<div>recv(): read request</div><div>send(): write request</div>
+<div>send(): write reply</div><div>recv(): read reply</div>
+<div>close()</div><div>close()</div></div>
+<p>Headers used in C: <code>sys/types.h</code>, <code>sys/socket.h</code>, <code>netinet/in.h</code>, <code>arpa/inet.h</code>, <code>netdb.h</code>, <code>unistd.h</code>.</p></section>
+
+<section><h2>Commands</h2><div class="wrap"><table>
+<tr><th>Command</th><th>What it does</th><th>Layer / protocol</th><th>Example</th></tr>
+<tr><td>ifconfig</td><td>Shows network interfaces, IP, MAC, netmask</td><td>Link / Network</td><td>ifconfig</td></tr>
+<tr><td>netstat</td><td>Lists open connections and listening ports</td><td>Transport</td><td>netstat -tuln</td></tr>
+<tr><td>ping</td><td>Tests reachability and round-trip time</td><td>ICMP echo</td><td>ping -c 4 8.8.8.8</td></tr>
+<tr><td>arp</td><td>Shows the IP to MAC address cache</td><td>ARP</td><td>arp -a</td></tr>
+<tr><td>traceroute</td><td>Shows each router hop to a host</td><td>ICMP / UDP, TTL</td><td>traceroute example.com</td></tr>
+<tr><td>whois</td><td>Looks up who registered a domain</td><td>TCP port 43</td><td>whois mku.ac.ke</td></tr>
+<tr><td>finger</td><td>Shows user info on a host</td><td>TCP port 79</td><td>finger user@host</td></tr>
+<tr><td>telnet</td><td>Opens a plain-text TCP session to any port</td><td>TCP port 23 (default)</td><td>telnet host 80</td></tr>
+<tr><td>ftp</td><td>Transfers files with a server</td><td>TCP port 21 control</td><td>ftp ftp.gnu.org</td></tr></table></div></section>
+
+<section><h2>Sample output</h2>
+<p>Press the button to see a typical ping result. This is a sample, not a live test.</p>
+<button id="b">Show sample ping</button><pre id="o">Waiting.</pre></section>
+
+<section><h2>Run the real tool</h2>
+<p>The browser cannot run ping or open raw sockets, so the working tool is a small Python server in this repo.</p>
+<pre>python3 server.py
+# then open http://127.0.0.1:8080</pre>
+<p>Windows: use <code>python</code> or <code>py</code> instead of <code>python3</code>.</p></section>
+</main>
+<footer>Only test hosts you own or are allowed to test.</footer>
+<script>
+document.getElementById("b").onclick=()=>{const o=document.getElementById("o");o.textContent="";
+const L=["PING 8.8.8.8 56 bytes of data.","64 bytes from 8.8.8.8: icmp_seq=1 ttl=117 time=18.4 ms","64 bytes from 8.8.8.8: icmp_seq=2 ttl=117 time=17.9 ms","64 bytes from 8.8.8.8: icmp_seq=3 ttl=117 time=19.1 ms","64 bytes from 8.8.8.8: icmp_seq=4 ttl=117 time=18.0 ms","","4 packets transmitted, 4 received, 0% packet loss"];
+L.forEach((t,i)=>setTimeout(()=>o.textContent+=t+"\n",i*400))};
+</script></body></html>

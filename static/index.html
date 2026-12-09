@@ -1,0 +1,61 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>NetLab: MKU Network Programming, Group 08</title>
+<style>
+:root{--bg:#f2f0e6;--ink:#000;--hit:#ffe500;--red:#ff3b1f;--card:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#1b1b1b;--ink:#fff;--card:#000}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Courier New",monospace}
+header{border-bottom:8px solid var(--ink);padding:24px 16px}
+h1{font:900 clamp(48px,12vw,140px)/.85 Impact,"Arial Black",sans-serif;margin:0;letter-spacing:-2px;text-transform:uppercase}
+header p{max-width:70ch;margin:16px 0 0;font-weight:bold}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0}
+section{border:4px solid var(--ink);margin:-2px;padding:16px;background:var(--card)}
+h2{margin:0 0 4px;font:900 28px Impact,"Arial Black",sans-serif;background:var(--ink);color:var(--bg);padding:2px 8px;display:inline-block}
+section p{margin:8px 0}
+form{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+input,button{font:inherit;border:3px solid var(--ink);padding:8px;background:var(--bg);color:var(--ink);border-radius:0}
+input{flex:1 1 140px;min-width:0}
+button{background:var(--hit);color:#000;font-weight:900;cursor:pointer;box-shadow:4px 4px 0 var(--ink)}
+button:active{transform:translate(4px,4px);box-shadow:none}
+:focus-visible{outline:4px solid var(--red);outline-offset:2px}
+pre{margin:8px 0 0;border:3px solid var(--ink);background:#000;color:#39ff14;padding:8px;min-height:80px;max-height:320px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+pre.err{color:#ff6b6b}
+.wide{grid-column:1/-1}
+table{border-collapse:collapse;width:100%}td,th{border:3px solid var(--ink);padding:6px;text-align:left;vertical-align:top}
+th{background:var(--hit);color:#000}
+footer{border-top:8px solid var(--ink);padding:16px;font-weight:bold}
+</style></head><body>
+<header><h1>NetLab</h1>
+<p>Group 08. Run ifconfig, netstat, arp, ping, traceroute, whois, finger, telnet and ftp from the browser, and watch the socket calls behind the client-server model.</p></header>
+<main>
+<section class="wide"><h2>Client-server model</h2>
+<p>Starts a TCP server and a client on this machine. The log shows each socket system call in order.</p>
+<button data-run="/api/socketdemo" data-out="o-sock">Run socket demo</button><pre id="o-sock">Press the button.</pre>
+<table><tr><th>Call</th><th>Header</th><th>Who</th><th>Job</th></tr>
+<tr><td>socket()</td><td>sys/socket.h</td><td>both</td><td>create an endpoint</td></tr>
+<tr><td>bind()</td><td>sys/socket.h, netinet/in.h</td><td>server</td><td>attach address and port</td></tr>
+<tr><td>listen()</td><td>sys/socket.h</td><td>server</td><td>mark socket passive</td></tr>
+<tr><td>accept()</td><td>sys/socket.h</td><td>server</td><td>take one connection</td></tr>
+<tr><td>connect()</td><td>sys/socket.h</td><td>client</td><td>start the TCP handshake</td></tr>
+<tr><td>send()/recv()</td><td>sys/socket.h</td><td>both</td><td>move bytes</td></tr>
+<tr><td>close()</td><td>unistd.h</td><td>both</td><td>end the connection</td></tr></table></section>
+
+<section><h2>ifconfig</h2><p>Your interfaces and IP addresses.</p><button data-run="/api/run?tool=ifconfig" data-out="o-if">Show interfaces</button><pre id="o-if"></pre></section>
+<section><h2>netstat</h2><p>Listening TCP/UDP ports.</p><button data-run="/api/run?tool=netstat" data-out="o-ns">Show sockets</button><pre id="o-ns"></pre></section>
+<section><h2>arp</h2><p>IP to MAC address cache.</p><button data-run="/api/run?tool=arp" data-out="o-arp">Show ARP table</button><pre id="o-arp"></pre></section>
+
+<section><h2>ping</h2><p>Four ICMP echo requests.</p><form data-tool="ping" data-out="o-ping"><input name="host" value="8.8.8.8" aria-label="Host"><button>Ping</button></form><pre id="o-ping"></pre></section>
+<section><h2>traceroute</h2><p>Hops to a host. Takes up to a minute.</p><form data-tool="traceroute" data-out="o-tr"><input name="host" value="example.com" aria-label="Host"><button>Trace</button></form><pre id="o-tr"></pre></section>
+<section><h2>whois</h2><p>Who owns a domain. Speaks the WHOIS protocol over TCP port 43.</p><form data-tool="whois" data-out="o-wh"><input name="host" value="mku.ac.ke" aria-label="Domain"><button>Look up</button></form><pre id="o-wh"></pre></section>
+<section><h2>finger</h2><p>User info over TCP port 79. Few servers still run it.</p><form data-tool="finger" data-out="o-fi"><input name="host" value="localhost" aria-label="Host"><input name="user" placeholder="user (optional)" aria-label="User"><button>Finger</button></form><pre id="o-fi"></pre></section>
+<section><h2>telnet</h2><p>Open a TCP connection and read the banner.</p><form data-tool="telnet" data-out="o-te"><input name="host" value="towel.blinkenlights.nl" aria-label="Host"><input name="port" value="23" aria-label="Port"><button>Connect</button></form><pre id="o-te"></pre></section>
+<section><h2>ftp</h2><p>Anonymous login, then list the directory.</p><form data-tool="ftp" data-out="o-ftp"><input name="host" value="ftp.gnu.org" aria-label="Host"><button>Connect</button></form><pre id="o-ftp"></pre></section>
+</main>
+<footer>Only scan hosts you own or are allowed to test.</footer>
+<script>
+async function go(url,id){const o=document.getElementById(id);o.className="";o.textContent="Running...";
+try{const r=await fetch(url);o.textContent=await r.text();if(!r.ok)o.className="err"}catch(e){o.className="err";o.textContent="Server not reachable. Is server.py running?"}}
+document.querySelectorAll("[data-run]").forEach(b=>b.onclick=()=>go(b.dataset.run,b.dataset.out));
+document.querySelectorAll("form").forEach(f=>f.onsubmit=e=>{e.preventDefault();
+const p=new URLSearchParams(new FormData(f));p.set("tool",f.dataset.tool);go("/api/run?"+p,f.dataset.out)});
+</script></body></html>
