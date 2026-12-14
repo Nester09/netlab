@@ -1,107 +1,261 @@
 #!/usr/bin/env python3
-"""NetLab: web front-end for ifconfig, netstat, ping, arp, telnet, ftp, finger, traceroute, whois.
-Stdlib only. Run: python3 server.py  ->  http://127.0.0.1:8080"""
-import json, re, shutil, socket, subprocess, threading, ftplib, platform
+"""NetLab: local teaching interface for basic network commands and TCP sockets."""
+
+import ftplib
+import json
+import platform
+import re
+import shutil
+import socket
+import subprocess
+import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse, parse_qs
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
-HOST_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.\-:]{0,252}$")  # blocks shell tricks and leading '-'
+ROOT = Path(__file__).resolve().parent
+HOST = "127.0.0.1"
+PORT = 8080
+HOST_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.:-]{0,252}$")
+USER_RE = re.compile(r"^[A-Za-z0-9_.-]{0,32}$")
 
-def run(cmds, timeout=30):
-    """Try each candidate command (list of args) until one is installed."""
-    for argv in cmds:
-        if shutil.which(argv[0]):
-            try:
-                p = subprocess.run(argv, capture_output=True, text=True, timeout=timeout)
-                return f"$ {' '.join(argv)}\n{p.stdout}{p.stderr}"
-            except subprocess.TimeoutExpired:
-                return f"$ {' '.join(argv)}\n[timed out after {timeout}s]"
-    return "none installed: " + " | ".join(a[0] for a in cmds) + "\nInstall with: sudo apt install net-tools iputils-ping traceroute whois"
 
-def tcp_talk(host, port, send=b"", timeout=5, read=4096):
-    """Raw TCP client: socket() -> connect() -> send() -> recv() -> close()."""
-    with socket.create_connection((host, port), timeout=timeout) as s:
-        if send: s.sendall(send)
-        s.settimeout(timeout)
-        chunks = []
+def run_command(candidates, timeout=20):
+    """Run the first installed command from a list of argument lists."""
+    for command in candidates:
+        if not shutil.which(command[0]):
+            continue
         try:
-            while sum(map(len, chunks)) < read:
-                d = s.recv(1024)
-                if not d: break
-                chunks.append(d)
-        except socket.timeout: pass
-    return b"".join(chunks).decode(errors="replace")
+            result = subprocess.run(
+                command,
+                capture_output=True,
+                text=True,
+                timeout=timeout,
+                check=False,
+            )
+            output = result.stdout + result.stderr
+            if not output.strip():
+                output = "Command completed without output."
+            return f"$ {' '.join(command)}\n{output.strip()}\n\nExit code: {result.returncode}"
+        except subprocess.TimeoutExpired:
+            return f"$ {' '.join(command)}\nThe command timed out after {timeout} seconds."
+        except OSError as error:
+            return f"Could not run command: {error}"
+    names = ", ".join(command[0] for command in candidates)
+    return f"Required command not found. Checked: {names}. See README.md for setup notes."
 
-def t_ifconfig(a): return run([["ifconfig"], ["ip", "addr"]])
-def t_netstat(a):  return run([["netstat", "-tuln"], ["ss", "-tuln"]])
-def t_arp(a):      return run([["arp", "-a"], ["ip", "neigh"]])
-def t_ping(a):
-    n = "-n" if platform.system() == "Windows" else "-c"
-    return run([["ping", n, "4", a["host"]]], 20)
-def t_traceroute(a):
-    return run([["traceroute", "-m", "15", a["host"]], ["tracepath", "-m", "15", a["host"]]], 60)
-def t_whois(a):
-    # whois protocol (RFC 3912): TCP port 43, send "query\r\n", read until close
-    ref = tcp_talk("whois.iana.org", 43, (a["host"] + "\r\n").encode(), 8, 6000)
-    m = re.search(r"whois:\s+(\S+)", ref)
-    if m: return f"[IANA referred to {m.group(1)}]\n" + tcp_talk(m.group(1), 43, (a["host"] + "\r\n").encode(), 8, 8000)
-    return ref
-def t_finger(a):
-    # finger protocol (RFC 1288): TCP port 79, send "user\r\n"
-    return tcp_talk(a["host"], 79, (a.get("user", "") + "\r\n").encode())
-def t_telnet(a):
-    # what telnet does at its core: open a TCP connection and read the banner
-    return tcp_talk(a["host"], int(a.get("port", 23)))
-def t_ftp(a):
-    f = ftplib.FTP(timeout=8); out = [f.connect(a["host"], 21)]
-    out.append(f.login()); out.append("--- LIST ---"); f.retrlines("LIST", out.append); f.quit()
-    return "\n".join(out)
 
-TOOLS = {"ifconfig": t_ifconfig, "netstat": t_netstat, "arp": t_arp, "ping": t_ping,
-         "traceroute": t_traceroute, "whois": t_whois, "finger": t_finger,
-         "telnet": t_telnet, "ftp": t_ftp}
-NEEDS_HOST = {"ping", "traceroute", "whois", "finger", "telnet", "ftp"}
+def tcp_request(host, port, message=b"", timeout=6, max_bytes=8192):
+    """Small TCP client example used by the protocol demonstrations."""
+    received = bytearray()
+    with socket.create_connection((host, port), timeout=timeout) as connection:
+        connection.settimeout(timeout)
+        if message:
+            connection.sendall(message)
+        while len(received) < max_bytes:
+            try:
+                chunk = connection.recv(min(2048, max_bytes - len(received)))
+            except socket.timeout:
+                break
+            if not chunk:
+                break
+            received.extend(chunk)
+    return received.decode("utf-8", errors="replace")
+
+
+def tool_ifconfig(_args):
+    return run_command([["ifconfig"], ["ip", "addr"]])
+
+
+def tool_netstat(_args):
+    return run_command([["netstat", "-tuln"], ["ss", "-tuln"]])
+
+
+def tool_arp(_args):
+    return run_command([["arp", "-a"], ["ip", "neigh"]])
+
+
+def tool_ping(args):
+    count_flag = "-n" if platform.system() == "Windows" else "-c"
+    return run_command([["ping", count_flag, "4", args["host"]]], timeout=20)
+
+
+def tool_traceroute(args):
+    if platform.system() == "Windows":
+        return run_command([["tracert", "-h", "12", args["host"]]], timeout=45)
+    return run_command(
+        [["traceroute", "-m", "12", "-w", "2", args["host"]],
+         ["tracepath", "-m", "12", args["host"]]],
+        timeout=45,
+    )
+
+
+def tool_whois(args):
+    if shutil.which("whois"):
+        return run_command([["whois", args["host"]]], timeout=12)
+    response = tcp_request("whois.iana.org", 43, (args["host"] + "\r\n").encode(), timeout=8)
+    referral = re.search(r"(?im)^whois:\s*(\S+)", response)
+    if referral:
+        server = referral.group(1)
+        if HOST_RE.fullmatch(server):
+            details = tcp_request(server, 43, (args["host"] + "\r\n").encode(), timeout=8)
+            return f"IANA referral: {server}\n\n{details}"
+    return response or "The WHOIS server returned no response."
+
+
+def tool_finger(args):
+    user = args.get("user", "")
+    return tcp_request(args["host"], 79, (user + "\r\n").encode(), timeout=5)
+
+
+def tool_telnet(args):
+    port = int(args.get("port", "23"))
+    return tcp_request(args["host"], port, timeout=5)
+
+
+def tool_ftp(args):
+    """Connect to an FTP server and request its public directory listing."""
+    connection = ftplib.FTP()
+    try:
+        welcome = connection.connect(args["host"], 21, timeout=8)
+        login = connection.login()  # Anonymous login where supported by the server.
+        lines = [welcome, login, "Directory listing:"]
+        connection.retrlines("LIST", lines.append)
+        return "\n".join(lines)
+    finally:
+        try:
+            connection.quit()
+        except (OSError, ftplib.Error):
+            connection.close()
+
+
+TOOLS = {
+    "ifconfig": tool_ifconfig,
+    "netstat": tool_netstat,
+    "arp": tool_arp,
+    "ping": tool_ping,
+    "traceroute": tool_traceroute,
+    "whois": tool_whois,
+    "finger": tool_finger,
+    "telnet": tool_telnet,
+    "ftp": tool_ftp,
+}
+HOST_TOOLS = {"ping", "traceroute", "whois", "finger", "telnet", "ftp"}
+
 
 def socket_demo():
-    """Run a TCP echo server and client on localhost, logging each system call."""
-    log = []; ready = threading.Event(); port = []
-    def server():
-        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM); log.append("server: socket(AF_INET, SOCK_STREAM)")
-        s.bind(("127.0.0.1", 0)); port.append(s.getsockname()[1]); log.append(f"server: bind(127.0.0.1:{port[0]})")
-        s.listen(1); log.append("server: listen(1)"); ready.set()
-        c, addr = s.accept(); log.append(f"server: accept() -> client {addr[0]}:{addr[1]}")
-        data = c.recv(1024); log.append(f"server: recv() -> {data!r}")
-        c.sendall(data.upper()); log.append("server: send() -> echoed in UPPERCASE")
-        c.close(); s.close(); log.append("server: close()")
-    t = threading.Thread(target=server); t.start(); ready.wait()
-    c = socket.socket(socket.AF_INET, socket.SOCK_STREAM); log.append("client: socket(AF_INET, SOCK_STREAM)")
-    c.connect(("127.0.0.1", port[0])); log.append(f"client: connect(127.0.0.1:{port[0]})  [3-way handshake]")
-    c.sendall(b"hello from MKU"); log.append("client: send('hello from MKU')")
-    log.append(f"client: recv() -> {c.recv(1024)!r}"); c.close(); log.append("client: close()"); t.join()
+    """Run a local TCP echo exchange and return a teaching log."""
+    log = []
+    ready = threading.Event()
+    server_state = {"port": None, "error": None}
+
+    def server_task():
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as server_socket:
+                log.append("SERVER  socket(AF_INET, SOCK_STREAM) -> TCP socket created")
+                server_socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                server_socket.bind((HOST, 0))
+                server_state["port"] = server_socket.getsockname()[1]
+                log.append(f"SERVER  bind({HOST}, {server_state['port']})")
+                server_socket.listen(1)
+                log.append("SERVER  listen(1) -> waiting for a client")
+                ready.set()
+                client_socket, address = server_socket.accept()
+                with client_socket:
+                    log.append(f"SERVER  accept() -> connection from {address[0]}:{address[1]}")
+                    data = client_socket.recv(1024)
+                    log.append(f"SERVER  recv() -> {data.decode(errors='replace')!r}")
+                    client_socket.sendall(data.upper())
+                    log.append("SERVER  send() -> reply sent in uppercase")
+                log.append("SERVER  close() -> client and listening sockets closed")
+        except OSError as error:
+            server_state["error"] = str(error)
+            ready.set()
+
+    worker = threading.Thread(target=server_task, daemon=True)
+    worker.start()
+    ready.wait(timeout=3)
+    if server_state["error"]:
+        return f"Socket demonstration failed: {server_state['error']}"
+    if server_state["port"] is None:
+        return "Socket demonstration could not start the local server."
+
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as client:
+            log.append("CLIENT  socket(AF_INET, SOCK_STREAM) -> TCP socket created")
+            client.settimeout(3)
+            client.connect((HOST, server_state["port"]))
+            log.append(f"CLIENT  connect({HOST}, {server_state['port']}) -> connected")
+            client.sendall(b"Hello from MKU Group 08")
+            log.append("CLIENT  send() -> message sent")
+            reply = client.recv(1024)
+            log.append(f"CLIENT  recv() -> {reply.decode(errors='replace')!r}")
+        log.append("CLIENT  close() -> connection closed")
+    except OSError as error:
+        log.append(f"CLIENT  error: {error}")
+    worker.join(timeout=3)
     return "\n".join(log)
 
-class H(BaseHTTPRequestHandler):
-    def log_message(self, *a): pass
-    def send(self, code, body, ctype="text/plain; charset=utf-8"):
-        b = body.encode() if isinstance(body, str) else body
-        self.send_response(code); self.send_header("Content-Type", ctype)
-        self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+
+class NetLabHandler(BaseHTTPRequestHandler):
+    def log_message(self, _format, *_args):
+        return
+
+    def send_text(self, status, message, content_type="text/plain; charset=utf-8"):
+        body = message.encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
     def do_GET(self):
-        u = urlparse(self.path); q = {k: v[0] for k, v in parse_qs(u.query).items()}
-        if u.path in ("/", "/index.html"):
-            return self.send(200, open("static/index.html", "rb").read(), "text/html; charset=utf-8")
-        if u.path == "/api/socketdemo": return self.send(200, socket_demo())
-        if u.path == "/api/run":
-            tool = q.get("tool", "")
-            if tool not in TOOLS: return self.send(400, "unknown tool")
-            if tool in NEEDS_HOST and not HOST_RE.match(q.get("host", "")):
-                return self.send(400, "enter a valid hostname or IP (letters, digits, . - :)")
-            if "user" in q and not re.match(r"^[\w.\-]{0,32}$", q["user"]): return self.send(400, "bad user")
-            if "port" in q and not q["port"].isdigit(): return self.send(400, "bad port")
-            try: return self.send(200, TOOLS[tool](q))
-            except Exception as e: return self.send(200, f"ERROR: {type(e).__name__}: {e}")
-        self.send(404, "not found")
+        request = urlparse(self.path)
+        query = {key: values[0] for key, values in parse_qs(request.query).items()}
+
+        if request.path in ("/", "/index.html"):
+            page = ROOT / "static" / "index.html"
+            return self.send_text(200, page.read_text(encoding="utf-8"), "text/html; charset=utf-8")
+
+        if request.path == "/api/socketdemo":
+            return self.send_text(200, socket_demo())
+
+        if request.path == "/api/run":
+            tool = query.get("tool", "")
+            if tool not in TOOLS:
+                return self.send_text(400, "Unknown tool selected.")
+            host = query.get("host", "")
+            if tool in HOST_TOOLS and not HOST_RE.fullmatch(host):
+                return self.send_text(400, "Enter a valid hostname or IP address.")
+            if "user" in query and not USER_RE.fullmatch(query["user"]):
+                return self.send_text(400, "Username contains unsupported characters.")
+            if tool == "telnet":
+                port_text = query.get("port", "23")
+                if not port_text.isdigit() or not 1 <= int(port_text) <= 65535:
+                    return self.send_text(400, "Port must be a number from 1 to 65535.")
+            try:
+                return self.send_text(200, TOOLS[tool](query))
+            except (OSError, ValueError, ftplib.Error, socket.timeout) as error:
+                return self.send_text(200, f"The request could not be completed: {type(error).__name__}: {error}")
+            except Exception as error:  # Keep an unexpected failure visible during the lab.
+                return self.send_text(500, f"Unexpected error: {type(error).__name__}: {error}")
+
+        return self.send_text(404, "Page not found.")
+
+
+def main():
+    print(f"NetLab is running at http://{HOST}:{PORT}")
+    print("Local teaching server. Press Ctrl+C to stop.")
+    server = ThreadingHTTPServer((HOST, PORT), NetLabHandler)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nStopping NetLab...")
+    finally:
+        server.server_close()
+
 
 if __name__ == "__main__":
-    print("NetLab on http://127.0.0.1:8080  (Ctrl+C to stop)")
-    ThreadingHTTPServer(("127.0.0.1", 8080), H).serve_forever()
+    main()

@@ -1,47 +1,99 @@
-# NetLab
-MKU Network Programming, Group 08. A browser interface for ifconfig, netstat, arp, ping, traceroute, whois, finger, telnet and ftp, plus a live TCP client/server socket demo.
+# NetLab — Network Programming Laboratory
 
-Explainer site (no install needed): https://nester09.github.io/netlab/
+**Mount Kenya University · Group 08**
 
-## What is in this repo
-    server.py           the working tool (Python server)
-    static/index.html   the tool's interface
-    docs/index.html     the explainer site (GitHub Pages)
+NetLab is an educational project for exploring the client-server model, elementary socket programming, basic Unix/Linux commands and common network utilities. It combines a small local Python web application with C socket examples and learning notes.
+
+## Project contents
+
+```text
+netlab/
+├── server.py
+├── README.md
+├── .gitignore
+├── static/
+│   └── index.html
+├── docs/
+│   └── index.html
+├── socket-programming/
+│   ├── client.c
+│   ├── server.c
+│   └── README.md
+└── unix-commands/
+    └── README.md
+```
 
 ## Requirements
-Python 3 only. No pip packages. Check it is installed:
 
-    python3 --version      (Mac / Linux)
-    python --version       (Windows; or try: py --version)
+- Python 3.8 or newer (standard library only; no pip packages required).
+- Linux is recommended for the practical networking commands.
+- GCC is required only to compile the C socket examples.
+- Some commands (`ifconfig`, `netstat`, `arp`, `ping`, `traceroute`, `whois`) may need to be installed separately.
 
-If missing, install it from https://www.python.org. On Windows tick "Add Python to PATH" during setup, then reopen the terminal.
+On Debian/Ubuntu-based Linux distributions, commonly used packages include:
 
-Linux only, one time, so the commands exist:
+```bash
+sudo apt update
+sudo apt install net-tools iproute2 iputils-ping traceroute whois gcc
+```
 
-    sudo apt install net-tools iputils-ping traceroute whois
+## Run the NetLab web application
 
-## Run
-1. Open a terminal in the project folder:
+1. Open a terminal in the project folder.
+2. Start the local server:
 
-        cd netlab
+   ```bash
+   python3 server.py
+   ```
 
-2. Start the server:
+   On Windows, use `python server.py` or `py server.py` if that is how Python is installed.
+3. Open `http://127.0.0.1:8080` in a browser.
+4. Stop the server with `Ctrl+C` in the terminal.
 
-        python3 server.py      (Windows: python server.py  or  py server.py)
+The server binds to `127.0.0.1` only. It is intended for local learning and is not configured as a public internet service.
 
-3. Open http://127.0.0.1:8080 in your browser.
-4. Stop with Ctrl+C in the terminal.
+## C socket demonstration
 
-If port 8080 is busy, close the other program using it or change the port at the bottom of server.py.
+The `socket-programming` folder contains a TCP echo server and client written in C. Both communicate over the loopback interface.
 
-## How it maps to the assignment
-- whois, finger, telnet and ftp use socket()/connect()/send()/recv() (RFC 3912, RFC 1288, raw TCP, ftplib).
-- ifconfig, netstat, arp, ping and traceroute run the system tools, falling back to ip, ss and tracepath.
-- The socket demo starts a server and client on localhost and logs every system call.
-- Inputs are validated and commands run without a shell, so the page cannot inject commands.
-- The server listens on 127.0.0.1 only.
+```bash
+cd socket-programming
+gcc server.c -o server
+gcc client.c -o client
+```
 
-## Notes
-- Best results on Linux (the lab machines). On Windows, ifconfig, netstat and arp differ or are missing.
-- Campus networks often block ping, traceroute and finger. Try a hotspot if results are empty.
-- Only test hosts you own or are allowed to test.
+Run `./server` in one terminal and `./client` in another. Full steps and the system calls demonstrated are described in `socket-programming/README.md`.
+
+## Assignment coverage
+
+| Assignment area | NetLab component |
+|---|---|
+| Familiarity with the lab environment | Run instructions and Unix/Linux command notes |
+| Client-server model | Browser-based local TCP demonstration and C echo client/server |
+| Socket headers and system calls | C source files and learning notes |
+| `ifconfig` | Network interface display |
+| `netstat` | Listening TCP/UDP sockets |
+| `ping` | ICMP reachability test |
+| `arp` | Local address-resolution cache |
+| `traceroute` | Route-hop demonstration |
+| `whois` | Domain registration query |
+| `finger` | Legacy user information service demonstration |
+| `telnet` | TCP connection demonstration |
+| `ftp` | Anonymous FTP connection and directory listing where available |
+
+## Important notes
+
+- Actual output depends on the operating system, installed commands, network access and remote service availability.
+- On modern Linux systems, `ip addr` and `ss` may be available where `ifconfig` and `netstat` are not. NetLab tries these alternatives.
+- Some networks block ICMP, traceroute traffic or legacy services. An empty response does not necessarily mean the code is broken.
+- Finger, Telnet and FTP are legacy, unencrypted protocols. They are included only to explain the protocols in a controlled learning context. Do not send passwords or private information through unencrypted services.
+- Use only systems and services you are authorised to test.
+- The C example is intentionally limited to one local client and one message. It is for teaching, not production use.
+
+## Team details
+
+The team area currently uses sample entries (`Member 1` to `Member 4`). Replace them with the group members' first names in both `static/index.html` and `docs/index.html`. Add or remove entries to match the actual group.
+
+## GitHub Pages
+
+The `docs/` folder is a static learning-notes page. It can be used as the source folder for GitHub Pages. The interactive command interface requires `server.py` and cannot run on GitHub Pages alone because a static hosting service cannot execute local operating-system commands.

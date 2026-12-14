@@ -1,61 +1,84 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>NetLab: MKU Network Programming, Group 08</title>
-<style>
-:root{--bg:#f2f0e6;--ink:#000;--hit:#ffe500;--red:#ff3b1f;--card:#fff}
-@media(prefers-color-scheme:dark){:root{--bg:#1b1b1b;--ink:#fff;--card:#000}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Courier New",monospace}
-header{border-bottom:8px solid var(--ink);padding:24px 16px}
-h1{font:900 clamp(48px,12vw,140px)/.85 Impact,"Arial Black",sans-serif;margin:0;letter-spacing:-2px;text-transform:uppercase}
-header p{max-width:70ch;margin:16px 0 0;font-weight:bold}
-main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0}
-section{border:4px solid var(--ink);margin:-2px;padding:16px;background:var(--card)}
-h2{margin:0 0 4px;font:900 28px Impact,"Arial Black",sans-serif;background:var(--ink);color:var(--bg);padding:2px 8px;display:inline-block}
-section p{margin:8px 0}
-form{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
-input,button{font:inherit;border:3px solid var(--ink);padding:8px;background:var(--bg);color:var(--ink);border-radius:0}
-input{flex:1 1 140px;min-width:0}
-button{background:var(--hit);color:#000;font-weight:900;cursor:pointer;box-shadow:4px 4px 0 var(--ink)}
-button:active{transform:translate(4px,4px);box-shadow:none}
-:focus-visible{outline:4px solid var(--red);outline-offset:2px}
-pre{margin:8px 0 0;border:3px solid var(--ink);background:#000;color:#39ff14;padding:8px;min-height:80px;max-height:320px;overflow:auto;white-space:pre-wrap;word-break:break-word}
-pre.err{color:#ff6b6b}
-.wide{grid-column:1/-1}
-table{border-collapse:collapse;width:100%}td,th{border:3px solid var(--ink);padding:6px;text-align:left;vertical-align:top}
-th{background:var(--hit);color:#000}
-footer{border-top:8px solid var(--ink);padding:16px;font-weight:bold}
-</style></head><body>
-<header><h1>NetLab</h1>
-<p>Group 08. Run ifconfig, netstat, arp, ping, traceroute, whois, finger, telnet and ftp from the browser, and watch the socket calls behind the client-server model.</p></header>
-<main>
-<section class="wide"><h2>Client-server model</h2>
-<p>Starts a TCP server and a client on this machine. The log shows each socket system call in order.</p>
-<button data-run="/api/socketdemo" data-out="o-sock">Run socket demo</button><pre id="o-sock">Press the button.</pre>
-<table><tr><th>Call</th><th>Header</th><th>Who</th><th>Job</th></tr>
-<tr><td>socket()</td><td>sys/socket.h</td><td>both</td><td>create an endpoint</td></tr>
-<tr><td>bind()</td><td>sys/socket.h, netinet/in.h</td><td>server</td><td>attach address and port</td></tr>
-<tr><td>listen()</td><td>sys/socket.h</td><td>server</td><td>mark socket passive</td></tr>
-<tr><td>accept()</td><td>sys/socket.h</td><td>server</td><td>take one connection</td></tr>
-<tr><td>connect()</td><td>sys/socket.h</td><td>client</td><td>start the TCP handshake</td></tr>
-<tr><td>send()/recv()</td><td>sys/socket.h</td><td>both</td><td>move bytes</td></tr>
-<tr><td>close()</td><td>unistd.h</td><td>both</td><td>end the connection</td></tr></table></section>
-
-<section><h2>ifconfig</h2><p>Your interfaces and IP addresses.</p><button data-run="/api/run?tool=ifconfig" data-out="o-if">Show interfaces</button><pre id="o-if"></pre></section>
-<section><h2>netstat</h2><p>Listening TCP/UDP ports.</p><button data-run="/api/run?tool=netstat" data-out="o-ns">Show sockets</button><pre id="o-ns"></pre></section>
-<section><h2>arp</h2><p>IP to MAC address cache.</p><button data-run="/api/run?tool=arp" data-out="o-arp">Show ARP table</button><pre id="o-arp"></pre></section>
-
-<section><h2>ping</h2><p>Four ICMP echo requests.</p><form data-tool="ping" data-out="o-ping"><input name="host" value="8.8.8.8" aria-label="Host"><button>Ping</button></form><pre id="o-ping"></pre></section>
-<section><h2>traceroute</h2><p>Hops to a host. Takes up to a minute.</p><form data-tool="traceroute" data-out="o-tr"><input name="host" value="example.com" aria-label="Host"><button>Trace</button></form><pre id="o-tr"></pre></section>
-<section><h2>whois</h2><p>Who owns a domain. Speaks the WHOIS protocol over TCP port 43.</p><form data-tool="whois" data-out="o-wh"><input name="host" value="mku.ac.ke" aria-label="Domain"><button>Look up</button></form><pre id="o-wh"></pre></section>
-<section><h2>finger</h2><p>User info over TCP port 79. Few servers still run it.</p><form data-tool="finger" data-out="o-fi"><input name="host" value="localhost" aria-label="Host"><input name="user" placeholder="user (optional)" aria-label="User"><button>Finger</button></form><pre id="o-fi"></pre></section>
-<section><h2>telnet</h2><p>Open a TCP connection and read the banner.</p><form data-tool="telnet" data-out="o-te"><input name="host" value="towel.blinkenlights.nl" aria-label="Host"><input name="port" value="23" aria-label="Port"><button>Connect</button></form><pre id="o-te"></pre></section>
-<section><h2>ftp</h2><p>Anonymous login, then list the directory.</p><form data-tool="ftp" data-out="o-ftp"><input name="host" value="ftp.gnu.org" aria-label="Host"><button>Connect</button></form><pre id="o-ftp"></pre></section>
-</main>
-<footer>Only scan hosts you own or are allowed to test.</footer>
-<script>
-async function go(url,id){const o=document.getElementById(id);o.className="";o.textContent="Running...";
-try{const r=await fetch(url);o.textContent=await r.text();if(!r.ok)o.className="err"}catch(e){o.className="err";o.textContent="Server not reachable. Is server.py running?"}}
-document.querySelectorAll("[data-run]").forEach(b=>b.onclick=()=>go(b.dataset.run,b.dataset.out));
-document.querySelectorAll("form").forEach(f=>f.onsubmit=e=>{e.preventDefault();
-const p=new URLSearchParams(new FormData(f));p.set("tool",f.dataset.tool);go("/api/run?"+p,f.dataset.out)});
-</script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="MKU Group 08 Network Programming Laboratory">
+  <title>NetLab | MKU Group 08</title>
+  <style>
+    :root{--navy:#17324d;--blue:#28658a;--ink:#253443;--muted:#657585;--paper:#f4f6f8;--white:#fff;--line:#dce3e9;--green:#28765b;--terminal:#14212c}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 Arial,Helvetica,sans-serif}
+    a{color:var(--blue)}.wrap{width:min(1120px,calc(100% - 36px));margin:auto}
+    .topbar{background:var(--navy);color:#fff}.topbar-inner{min-height:58px;display:flex;align-items:center;justify-content:space-between;gap:18px}.brand{font-weight:700;letter-spacing:.3px}.brand span{color:#b8d5e8}.topbar small{color:#d3e0e9}
+    header{padding:48px 0 38px;background:#fff;border-bottom:1px solid var(--line)}.eyebrow{margin:0 0 8px;color:var(--blue);font-size:12px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase}h1{margin:0;color:var(--navy);font-size:clamp(36px,6vw,58px);line-height:1.08;letter-spacing:-1.5px}header p{max-width:720px;color:var(--muted);font-size:17px;margin:16px 0 0}
+    nav{display:flex;gap:20px;flex-wrap:wrap;padding:13px 0;border-bottom:1px solid var(--line)}nav a{text-decoration:none;font-size:14px;font-weight:600}nav a:hover{text-decoration:underline}
+    main{padding:28px 0 52px}.section-heading{margin:0 0 15px;color:var(--navy);font-size:23px;letter-spacing:-.3px}.intro-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:18px;margin-bottom:28px}.panel,.tool-card{background:var(--white);border:1px solid var(--line);border-radius:9px;padding:20px}.panel h3,.tool-card h3{margin:0 0 7px;color:var(--navy);font-size:18px}.panel p,.tool-card p{margin:0;color:var(--muted)}.objective-list{margin:12px 0 0;padding-left:20px}.objective-list li{margin:5px 0}
+    .team-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}.member{border:1px solid var(--line);border-radius:6px;padding:9px 11px;color:var(--ink);background:#fbfcfd}
+    .socket-panel{margin-bottom:28px}.socket-panel p{margin:0 0 12px;color:var(--muted)}.call-table{width:100%;border-collapse:collapse;margin-top:15px;font-size:13px}.call-table th,.call-table td{text-align:left;padding:9px;border-bottom:1px solid var(--line)}.call-table th{color:var(--navy);background:#f5f8fa}
+    .tools-heading{display:flex;align-items:end;justify-content:space-between;gap:15px;margin-bottom:14px}.tools-heading p{margin:0;color:var(--muted);font-size:14px}.tool-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.tool-card{display:flex;flex-direction:column;min-width:0}.tool-card p{min-height:48px;font-size:14px}.tool-card form{display:flex;gap:7px;flex-wrap:wrap;margin:13px 0 0}.tool-card input{width:100%;min-width:0;padding:9px 10px;border:1px solid #cbd5de;border-radius:5px;font:inherit}.tool-card form input.short{flex:1 1 90px}.tool-card button,.action{border:0;border-radius:5px;padding:9px 13px;background:var(--blue);color:#fff;font:600 14px Arial,sans-serif;cursor:pointer}.tool-card button:hover,.action:hover{background:var(--navy)}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #8ab9d5;outline-offset:2px}.tool-card pre,.output{background:var(--terminal);color:#e1edf5;border-radius:6px;padding:12px;min-height:65px;max-height:230px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.55 Consolas,monospace;margin:12px 0 0}.output:empty{display:none}.output.error{color:#ffd1d1}.note{margin:18px 0 0;padding:12px 14px;border-left:3px solid #d6a43b;background:#fff9e9;color:#66552e;font-size:13px}
+    footer{background:var(--navy);color:#d6e1e9;padding:22px 0;font-size:13px}footer p{margin:4px 0}footer a{color:#fff}
+    @media(max-width:850px){.tool-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.intro-grid{grid-template-columns:1fr}}
+    @media(max-width:560px){.wrap{width:min(100% - 24px,1120px)}.topbar-inner{align-items:flex-start;flex-direction:column;justify-content:center;padding:10px 0;gap:2px}header{padding:34px 0 28px}.tool-grid{grid-template-columns:1fr}.tool-card p{min-height:0}.team-list{grid-template-columns:1fr}.tools-heading{align-items:flex-start;flex-direction:column}.call-table{font-size:12px}.call-table th,.call-table td{padding:7px 5px}}
+  </style>
+</head>
+<body>
+  <div class="topbar"><div class="wrap topbar-inner"><div class="brand">NetLab <span>/ Network Programming Laboratory</span></div><small>Mount Kenya University · Group 08</small></div></div>
+  <header><div class="wrap"><p class="eyebrow">Computer Networks Practical Project</p><h1>Network Programming<br>Laboratory</h1><p>A practical learning space for exploring network utilities, the client-server model, and basic socket communication. Prepared by MKU Group 08.</p></div></header>
+  <div class="wrap"><nav aria-label="Main navigation"><a href="#overview">Overview</a><a href="#socket-lab">Socket demonstration</a><a href="#network-tools">Network commands</a><a href="https://nester09.github.io/netlab/" target="_blank" rel="noopener">Learning notes</a></nav></div>
+  <main class="wrap" id="overview">
+    <div class="intro-grid">
+      <section class="panel"><h2 class="section-heading">Project overview</h2><p>NetLab brings selected networking commands and a local TCP socket demonstration into one interface. It is intended for supervised classroom practice and for helping students connect command output with the concepts discussed in class.</p><h3 style="margin-top:16px">Learning objectives</h3><ul class="objective-list"><li>Understand the client-server model and how a connection is established.</li><li>Recognise common socket headers and elementary socket system calls.</li><li>Use basic Unix/Linux commands in a laboratory environment.</li><li>Explore network configuration, connectivity, routing and service information.</li></ul></section>
+      <section class="panel"><h2 class="section-heading">Project team</h2><p>MKU · Group 08. Replace the sample entries with the group members' first names.</p><div class="team-list"><div class="member">Member 1</div><div class="member">Member 2</div><div class="member">Member 3</div><div class="member">Member 4</div></div><p style="font-size:12px;margin-top:10px">Edit these names in <code>static/index.html</code> and <code>docs/index.html</code>.</p></section>
+    </div>
+    <section class="panel socket-panel" id="socket-lab"><h2 class="section-heading">Client-server socket demonstration</h2><p>This demonstration starts a temporary TCP server and client on the same computer. The client sends a short message and the server returns it in uppercase. The log shows the main calls involved.</p><button class="action" data-run="/api/socketdemo" data-out="socket-output">Run TCP demonstration</button><pre class="output" id="socket-output" aria-live="polite">Select the button to start the local demonstration.</pre>
+      <div style="overflow-x:auto"><table class="call-table"><thead><tr><th>Call</th><th>Header (C)</th><th>Used by</th><th>Purpose</th></tr></thead><tbody>
+        <tr><td><code>socket()</code></td><td><code>sys/socket.h</code></td><td>Client and server</td><td>Creates a communication endpoint.</td></tr><tr><td><code>bind()</code></td><td><code>sys/socket.h</code>, <code>netinet/in.h</code></td><td>Server</td><td>Associates the socket with an address and port.</td></tr><tr><td><code>listen()</code></td><td><code>sys/socket.h</code></td><td>Server</td><td>Marks the socket as ready to accept connections.</td></tr><tr><td><code>accept()</code></td><td><code>sys/socket.h</code></td><td>Server</td><td>Accepts an incoming client connection.</td></tr><tr><td><code>connect()</code></td><td><code>sys/socket.h</code></td><td>Client</td><td>Requests a connection to the server.</td></tr><tr><td><code>send()</code> / <code>recv()</code></td><td><code>sys/socket.h</code></td><td>Both</td><td>Send and receive data.</td></tr><tr><td><code>close()</code></td><td><code>unistd.h</code></td><td>Both</td><td>Closes the socket descriptor.</td></tr>
+      </tbody></table></div>
+      <p style="font-size:13px;margin-top:12px">A separate C implementation is included in <code>socket-programming/</code>. The browser demonstration above is implemented in Python.</p>
+    </section>
+    <div class="tools-heading" id="network-tools"><div><h2 class="section-heading" style="margin-bottom:3px">Network command laboratory</h2><p>Run a command and inspect the output returned by your computer or the requested service.</p></div></div>
+    <div class="tool-grid">
+      <section class="tool-card"><h3>ifconfig</h3><p>Displays network interfaces, addresses and related configuration.</p><button data-run="/api/run?tool=ifconfig" data-out="out-ifconfig">Show interfaces</button><pre class="output" id="out-ifconfig" aria-live="polite"></pre></section>
+      <section class="tool-card"><h3>netstat</h3><p>Displays listening TCP and UDP ports, where supported.</p><button data-run="/api/run?tool=netstat" data-out="out-netstat">Show network sockets</button><pre class="output" id="out-netstat" aria-live="polite"></pre></section>
+      <section class="tool-card"><h3>arp</h3><p>Displays the local address-resolution cache (IP-to-MAC mappings).</p><button data-run="/api/run?tool=arp" data-out="out-arp">Show ARP table</button><pre class="output" id="out-arp" aria-live="polite"></pre></section>
+      <section class="tool-card"><h3>ping</h3><p>Checks whether a host responds to ICMP echo requests.</p><form data-tool="ping" data-out="out-ping"><input name="host" value="example.com" aria-label="Host to ping"><button>Run ping</button></form><pre class="output" id="out-ping" aria-live="polite"></pre></section>
+      <section class="tool-card"><h3>traceroute</h3><p>Shows the network hops between your computer and a destination.</p><form data-tool="traceroute" data-out="out-traceroute"><input name="host" value="example.com" aria-label="Destination host"><button>Trace route</button></form><pre class="output" id="out-traceroute" aria-live="polite"></pre></section>
+      <section class="tool-card"><h3>whois</h3><p>Requests publicly available domain registration information.</p><form data-tool="whois" data-out="out-whois"><input name="host" value="mku.ac.ke" aria-label="Domain name"><button>Look up domain</button></form><pre class="output" id="out-whois" aria-live="polite"></pre></section>
+      <section class="tool-card"><h3>finger</h3><p>Demonstrates the legacy Finger service on TCP port 79, if available.</p><form data-tool="finger" data-out="out-finger"><input name="host" value="localhost" aria-label="Host"><input name="user" placeholder="Username (optional)" aria-label="Username"><button>Query service</button></form><pre class="output" id="out-finger" aria-live="polite"></pre></section>
+      <section class="tool-card"><h3>telnet</h3><p>Checks a TCP service connection and reads any available greeting.</p><form data-tool="telnet" data-out="out-telnet"><input name="host" value="example.com" aria-label="Host"><input class="short" name="port" value="23" aria-label="TCP port"><button>Connect</button></form><pre class="output" id="out-telnet" aria-live="polite"></pre></section>
+      <section class="tool-card"><h3>ftp</h3><p>Demonstrates an anonymous FTP connection and directory listing where permitted.</p><form data-tool="ftp" data-out="out-ftp"><input name="host" value="ftp.gnu.org" aria-label="FTP server"><button>Connect to FTP</button></form><pre class="output" id="out-ftp" aria-live="polite"></pre></section>
+    </div>
+    <p class="note"><strong>Laboratory note:</strong> Results depend on the operating system, installed utilities, network access and remote service availability. Use only systems and services you are authorised to test. NetLab listens on your own computer only (127.0.0.1).</p>
+  </main>
+  <footer><div class="wrap"><p><strong>NetLab · MKU Network Programming · Group 08</strong></p><p>Educational project for learning basic network commands and socket communication.</p></div></footer>
+  <script>
+    async function showResult(url, outputId) {
+      const output = document.getElementById(outputId);
+      output.classList.remove("error");
+      output.textContent = "Working...";
+      try {
+        const response = await fetch(url);
+        const message = await response.text();
+        output.textContent = message;
+        if (!response.ok) output.classList.add("error");
+      } catch (error) {
+        output.textContent = "Could not reach the local NetLab server. Make sure server.py is running.";
+        output.classList.add("error");
+      }
+    }
+    document.querySelectorAll("[data-run]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        showResult(button.dataset.run, button.dataset.out);
+      });
+    });
+    document.querySelectorAll("form[data-tool]").forEach(function (form) {
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        const parameters = new URLSearchParams(new FormData(form));
+        parameters.set("tool", form.dataset.tool);
+        showResult("/api/run?" + parameters.toString(), form.dataset.out);
+      });
+    });
+  </script>
+</body>
+</html>

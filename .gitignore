@@ -1,1 +1,6 @@
 __pycache__/
+*.py[cod]
+/socket-programming/server
+/socket-programming/client
+.DS_Store
+Thumbs.db

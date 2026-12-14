@@ -1,68 +1,30 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>NetLab Explained: MKU Network Programming, Group 08</title>
-<style>
-:root{--bg:#f2f0e6;--ink:#000;--hit:#ffe500;--red:#ff3b1f;--card:#fff}
-@media(prefers-color-scheme:dark){:root{--bg:#1b1b1b;--ink:#fff;--card:#000}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Courier New",monospace}
-header{border-bottom:8px solid var(--ink);padding:24px 16px}
-h1{font:900 clamp(44px,11vw,120px)/.85 Impact,"Arial Black",sans-serif;margin:0;text-transform:uppercase;letter-spacing:-2px}
-header p{max-width:70ch;font-weight:bold}
-main{max-width:1000px;margin:0 auto;padding:16px}
-section{border:4px solid var(--ink);background:var(--card);padding:16px;margin:0 0 16px}
-h2{margin:0 0 8px;font:900 28px Impact,"Arial Black",sans-serif;background:var(--ink);color:var(--bg);padding:2px 8px;display:inline-block}
-p{max-width:75ch}
-pre{background:#000;color:#39ff14;border:3px solid var(--ink);padding:8px;overflow:auto;margin:8px 0}
-.wrap{overflow-x:auto}
-table{border-collapse:collapse;width:100%;min-width:560px}td,th{border:3px solid var(--ink);padding:6px;text-align:left;vertical-align:top}
-th{background:var(--hit);color:#000}
-.flow{display:grid;grid-template-columns:1fr 1fr;gap:0;border:3px solid var(--ink)}
-.flow div{padding:8px;border:2px solid var(--ink)}.flow .h{background:var(--hit);color:#000;font-weight:900}
-button{font:inherit;font-weight:900;border:3px solid var(--ink);background:var(--hit);color:#000;padding:8px 12px;box-shadow:4px 4px 0 var(--ink);cursor:pointer;border-radius:0}
-button:active{transform:translate(4px,4px);box-shadow:none}
-:focus-visible{outline:4px solid var(--red);outline-offset:2px}
-footer{border-top:8px solid var(--ink);padding:16px;font-weight:bold}
-</style></head><body>
-<header><h1>NetLab Explained</h1>
-<p>Group 08, MKU Network Programming. What the client-server model is, how sockets work, and what each network command does. The working tool is in the repo: run it on your own computer.</p></header>
-<main>
-<section><h2>Client-server model</h2>
-<p>A server waits for requests on a known address and port. A client starts the conversation, sends a request and reads the reply. Web browsers and web servers, or FTP clients and FTP servers, work this way.</p>
-<div class="flow"><div class="h">Server</div><div class="h">Client</div>
-<div>socket(): create endpoint</div><div>socket(): create endpoint</div>
-<div>bind(): attach IP and port</div><div></div>
-<div>listen(): wait for callers</div><div></div>
-<div>accept(): blocks until a client arrives</div><div>connect(): TCP 3-way handshake</div>
-<div>recv(): read request</div><div>send(): write request</div>
-<div>send(): write reply</div><div>recv(): read reply</div>
-<div>close()</div><div>close()</div></div>
-<p>Headers used in C: <code>sys/types.h</code>, <code>sys/socket.h</code>, <code>netinet/in.h</code>, <code>arpa/inet.h</code>, <code>netdb.h</code>, <code>unistd.h</code>.</p></section>
-
-<section><h2>Commands</h2><div class="wrap"><table>
-<tr><th>Command</th><th>What it does</th><th>Layer / protocol</th><th>Example</th></tr>
-<tr><td>ifconfig</td><td>Shows network interfaces, IP, MAC, netmask</td><td>Link / Network</td><td>ifconfig</td></tr>
-<tr><td>netstat</td><td>Lists open connections and listening ports</td><td>Transport</td><td>netstat -tuln</td></tr>
-<tr><td>ping</td><td>Tests reachability and round-trip time</td><td>ICMP echo</td><td>ping -c 4 8.8.8.8</td></tr>
-<tr><td>arp</td><td>Shows the IP to MAC address cache</td><td>ARP</td><td>arp -a</td></tr>
-<tr><td>traceroute</td><td>Shows each router hop to a host</td><td>ICMP / UDP, TTL</td><td>traceroute example.com</td></tr>
-<tr><td>whois</td><td>Looks up who registered a domain</td><td>TCP port 43</td><td>whois mku.ac.ke</td></tr>
-<tr><td>finger</td><td>Shows user info on a host</td><td>TCP port 79</td><td>finger user@host</td></tr>
-<tr><td>telnet</td><td>Opens a plain-text TCP session to any port</td><td>TCP port 23 (default)</td><td>telnet host 80</td></tr>
-<tr><td>ftp</td><td>Transfers files with a server</td><td>TCP port 21 control</td><td>ftp ftp.gnu.org</td></tr></table></div></section>
-
-<section><h2>Sample output</h2>
-<p>Press the button to see a typical ping result. This is a sample, not a live test.</p>
-<button id="b">Show sample ping</button><pre id="o">Waiting.</pre></section>
-
-<section><h2>Run the real tool</h2>
-<p>The browser cannot run ping or open raw sockets, so the working tool is a small Python server in this repo.</p>
-<pre>python3 server.py
-# then open http://127.0.0.1:8080</pre>
-<p>Windows: use <code>python</code> or <code>py</code> instead of <code>python3</code>.</p></section>
-</main>
-<footer>Only test hosts you own or are allowed to test.</footer>
-<script>
-document.getElementById("b").onclick=()=>{const o=document.getElementById("o");o.textContent="";
-const L=["PING 8.8.8.8 56 bytes of data.","64 bytes from 8.8.8.8: icmp_seq=1 ttl=117 time=18.4 ms","64 bytes from 8.8.8.8: icmp_seq=2 ttl=117 time=17.9 ms","64 bytes from 8.8.8.8: icmp_seq=3 ttl=117 time=19.1 ms","64 bytes from 8.8.8.8: icmp_seq=4 ttl=117 time=18.0 ms","","4 packets transmitted, 4 received, 0% packet loss"];
-L.forEach((t,i)=>setTimeout(()=>o.textContent+=t+"\n",i*400))};
-</script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Learning notes for the MKU Group 08 NetLab network programming project">
+  <title>NetLab | Learning Notes</title>
+  <style>
+    :root{--navy:#17324d;--blue:#28658a;--ink:#253443;--muted:#657585;--paper:#f4f6f8;--white:#fff;--line:#dce3e9;--terminal:#14212c}
+    *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 Arial,Helvetica,sans-serif}.wrap{width:min(920px,calc(100% - 32px));margin:auto}
+    .top{background:var(--navy);color:white;padding:15px 0}.top a{color:white;text-decoration:none;font-weight:700}.hero{background:white;border-bottom:1px solid var(--line);padding:42px 0 32px}.eyebrow{color:var(--blue);font-size:12px;font-weight:700;letter-spacing:1.3px;text-transform:uppercase}h1{margin:8px 0;color:var(--navy);font-size:clamp(34px,6vw,52px);line-height:1.1}h2{color:var(--navy);font-size:23px;margin:0 0 12px}h3{color:var(--navy);font-size:17px;margin:18px 0 5px}p{margin:8px 0 12px}.muted{color:var(--muted)}main{padding:26px 0 45px}section{background:white;border:1px solid var(--line);border-radius:8px;padding:20px;margin-bottom:16px}.flow{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:6px;overflow:hidden}.flow div{padding:10px;border-bottom:1px solid var(--line)}.flow div:nth-child(odd){border-right:1px solid var(--line)}.flow .head{background:#edf3f7;color:var(--navy);font-weight:700}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:600px;font-size:14px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}th{background:#edf3f7;color:var(--navy)}code,pre{font-family:Consolas,monospace}code{background:#f0f3f5;padding:2px 4px;border-radius:3px}pre{background:var(--terminal);color:#e1edf5;border-radius:6px;padding:14px;overflow:auto;font-size:13px}.team{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.team div{padding:9px;border:1px solid var(--line);border-radius:5px}a.button{display:inline-block;padding:9px 13px;border-radius:5px;background:var(--blue);color:white;text-decoration:none;font-weight:700}footer{background:var(--navy);color:#d6e1e9;padding:20px 0;font-size:13px}@media(max-width:560px){section{padding:15px}.team{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="top"><div class="wrap"><a href="./">NetLab · MKU Group 08</a></div></div>
+  <header class="hero"><div class="wrap"><div class="eyebrow">Network Programming Laboratory</div><h1>Learning the network,<br>one command at a time.</h1><p class="muted">These notes introduce the client-server model, socket programming and the network utilities explored in the Group 08 practical project.</p><a class="button" href="https://github.com/Nester09/netlab" target="_blank" rel="noopener">View project repository</a></div></header>
+  <main class="wrap">
+    <section><h2>Project purpose</h2><p>NetLab is a teaching aid for exploring common network commands and the basic steps involved in client-server communication. The practical interface runs locally through a small Python server. A separate C example is included to demonstrate the socket API and headers used in a Unix-like environment.</p><h3>Learning objectives</h3><ul><li>Become familiar with a computer laboratory environment and basic Unix commands.</li><li>Explain the client-server model and the role of IP addresses and ports.</li><li>Recognise common socket programming headers and elementary system calls.</li><li>Use network utilities to inspect interfaces, connectivity, routes and services.</li></ul></section>
+    <section><h2>Client-server model</h2><p>A server waits for a connection. A client initiates the connection, sends data and receives a response. In TCP communication, the server normally creates a socket, binds it to an address, listens and accepts a client.</p><div class="flow"><div class="head">Server side</div><div class="head">Client side</div><div><code>socket()</code> creates endpoint</div><div><code>socket()</code> creates endpoint</div><div><code>bind()</code> assigns local address</div><div></div><div><code>listen()</code> waits for connections</div><div><code>connect()</code> requests connection</div><div><code>accept()</code> accepts client</div><div><code>send()</code> sends request data</div><div><code>recv()</code> receives request</div><div><code>recv()</code> receives response</div><div><code>send()</code> sends response</div><div><code>close()</code> releases socket</div><div><code>close()</code> releases socket</div></div><p>TCP provides a reliable, ordered byte stream. The client and server must agree on the address, port and application protocol being used.</p></section>
+    <section><h2>Socket programming headers in C</h2><div class="table-wrap"><table><thead><tr><th>Header</th><th>Why it is included</th></tr></thead><tbody><tr><td><code>sys/types.h</code></td><td>System data types used by some Unix interfaces.</td></tr><tr><td><code>sys/socket.h</code></td><td>Socket types and functions such as <code>socket()</code>, <code>bind()</code>, <code>listen()</code>, <code>accept()</code>, <code>connect()</code>, <code>send()</code> and <code>recv()</code>.</td></tr><tr><td><code>netinet/in.h</code></td><td>Internet address structures and constants such as <code>sockaddr_in</code> and <code>INADDR_ANY</code>.</td></tr><tr><td><code>arpa/inet.h</code></td><td>Address conversion functions such as <code>inet_pton()</code>.</td></tr><tr><td><code>netdb.h</code></td><td>Name and service lookup functions such as <code>getaddrinfo()</code>.</td></tr><tr><td><code>unistd.h</code></td><td>POSIX functions including <code>close()</code>.</td></tr></tbody></table></div><p>The working C client and server examples are in the <code>socket-programming</code> folder. They use the loopback address so the demonstration stays on one computer.</p></section>
+    <section><h2>Network commands</h2><div class="table-wrap"><table><thead><tr><th>Command</th><th>Purpose</th><th>Example</th></tr></thead><tbody><tr><td><code>ifconfig</code></td><td>Displays or configures network interfaces. On many modern Linux systems, <code>ip addr</code> is the replacement.</td><td><code>ifconfig</code></td></tr><tr><td><code>netstat</code></td><td>Displays network connections, routing information and listening sockets.</td><td><code>netstat -tuln</code></td></tr><tr><td><code>ping</code></td><td>Tests reachability using ICMP echo messages.</td><td><code>ping -c 4 example.com</code></td></tr><tr><td><code>arp</code></td><td>Displays the local IPv4 address-to-MAC address cache.</td><td><code>arp -a</code></td></tr><tr><td><code>traceroute</code></td><td>Shows the intermediate network hops towards a destination.</td><td><code>traceroute example.com</code></td></tr><tr><td><code>whois</code></td><td>Queries domain registration information from a WHOIS service.</td><td><code>whois example.com</code></td></tr><tr><td><code>finger</code></td><td>Queries user information from a legacy Finger service, where one is available.</td><td><code>finger user@host</code></td></tr><tr><td><code>telnet</code></td><td>Opens a TCP terminal connection. It can also help demonstrate whether a TCP service accepts a connection.</td><td><code>telnet host 23</code></td></tr><tr><td><code>ftp</code></td><td>Transfers files between a client and an FTP server.</td><td><code>ftp ftp.example.com</code></td></tr></tbody></table></div><p class="muted">Some of these tools are considered legacy utilities. Their availability and output vary by operating system and network policy.</p></section>
+    <section><h2>Basic Unix commands</h2><div class="table-wrap"><table><thead><tr><th>Command</th><th>Use</th><th>Example</th></tr></thead><tbody><tr><td><code>pwd</code></td><td>Prints the current working directory.</td><td><code>pwd</code></td></tr><tr><td><code>ls</code></td><td>Lists files and directories.</td><td><code>ls -la</code></td></tr><tr><td><code>cd</code></td><td>Changes the current directory.</td><td><code>cd Documents</code></td></tr><tr><td><code>mkdir</code></td><td>Creates a directory.</td><td><code>mkdir lab-work</code></td></tr><tr><td><code>cat</code></td><td>Displays the contents of a text file.</td><td><code>cat notes.txt</code></td></tr><tr><td><code>clear</code></td><td>Clears the terminal display.</td><td><code>clear</code></td></tr><tr><td><code>man</code></td><td>Opens the manual page for a command.</td><td><code>man ping</code></td></tr></tbody></table></div></section>
+    <section><h2>Running the practical application</h2><p>Install Python 3, then open a terminal in the project directory and run:</p><pre>python3 server.py
+# On Windows, use: python server.py
+# Then open: http://127.0.0.1:8080</pre><p>The live command interface requires the Python server. GitHub Pages hosts these learning notes only; it cannot execute local operating-system commands.</p><p><a class="button" href="https://github.com/Nester09/netlab" target="_blank" rel="noopener">Open the source code</a></p></section>
+    <section><h2>Project team</h2><p>Mount Kenya University · Group 08</p><div class="team"><div>Member 1</div><div>Member 2</div><div>Member 3</div><div>Member 4</div></div><p class="muted">Replace the sample entries with the group members' first names.</p></section>
+    <section><h2>Important practical notes</h2><ul><li>Command output depends on installed utilities, permissions and network availability.</li><li>Ping and traceroute traffic may be filtered by a campus or service-provider network.</li><li>Finger and traditional FTP services are uncommon and may be unavailable.</li><li>Use the tools only with systems and services you are authorised to test.</li><li>The included web server binds to <code>127.0.0.1</code> and is intended for local classroom demonstrations.</li></ul></section>
+  </main>
+  <footer><div class="wrap">NetLab · Network Programming Laboratory · MKU Group 08</div></footer>
+</body>
+</html>
