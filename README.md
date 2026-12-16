@@ -92,7 +92,12 @@ Run `./server` in one terminal and `./client` in another. Full steps and the sys
 
 ## Team details
 
-The team area currently uses sample entries (`Member 1` to `Member 4`). Replace them with the group members' first names in both `static/index.html` and `docs/index.html`. Add or remove entries to match the actual group.
+Mount Kenya University · Group 08
+
+- Member 1
+- Member 2
+- Member 3
+- Member 4
 
 ## GitHub Pages
 
